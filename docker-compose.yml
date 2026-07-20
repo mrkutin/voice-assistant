@@ -1,0 +1,84 @@
+services:
+  asterisk:
+    build: ./asterisk
+    container_name: asterisk
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "10.0.0.31:5060:5060/udp"
+      - "10.0.0.31:10000-10099:10000-10099/udp"
+    volumes:
+      - asterisk-logs:/var/log/asterisk
+    networks:
+      - shared-network
+    depends_on:
+      voice-pipeline:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "asterisk -rx 'core show version' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  voice-pipeline:
+    build: ./voice-pipeline
+    container_name: voice-pipeline
+    restart: unless-stopped
+    environment:
+      - AUDIOSOCKET_HOST=0.0.0.0
+      - AUDIOSOCKET_PORT=9092
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - STT_MODEL=v3_e2e_rnnt
+      - STT_WORKERS=2
+      - VAD_THRESHOLD=0.5
+      - VAD_MIN_SILENCE_MS=300
+      - VAD_SPEECH_PAD_MS=100
+      - VAD_MIN_SPEECH_MS=250
+      - VAD_MAX_SPEECH_S=25
+      - STT_ENGINE=${STT_ENGINE:-gigaam}
+      - TTS_ENGINE=${TTS_ENGINE:-edge}
+      - TTS_SPEAKER=${TTS_SPEAKER:-ru-RU-DmitryNeural}
+      - TTS_WORKERS=1
+      - SALUTE_CLIENT_SECRET=${SALUTE_CLIENT_SECRET}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - DEEPSEEK_MODEL=deepseek-chat
+      - MCP_SONOFF_URL=http://sonoff-mcp:8001/mcp
+      - MCP_MIKROTIK_URL=http://mikrotik-mcp:8000/mikrotik-mcp
+      - MCP_API_KEY=${MCP_API_KEY}
+      - GOIP_HOST=${GOIP_HOST:-}
+      - GOIP_USER=${GOIP_USER:-admin}
+      - GOIP_PASSWORD=${GOIP_PASSWORD:-admin}
+      - SMS_ENABLED=${SMS_ENABLED:-false}
+      - SMS_PORT=44444
+      - SMS_WHITELIST=${SMS_WHITELIST:-}
+      - GOIP_SMS_PASSWORD=${GOIP_SMS_PASSWORD:-}
+    ports:
+      - "10.0.0.31:44444:44444/udp"
+    networks:
+      - shared-network
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  asterisk-logs:
+
+networks:
+  shared-network:
+    external: true

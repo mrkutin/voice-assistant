@@ -1,0 +1,44 @@
+;
+; PJSIP configuration for Voice Assistant
+; GOIP-1 GSM gateway connects here as a SIP peer
+;
+
+; === Transport ===
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0:5060
+external_media_address=10.0.0.31
+external_signaling_address=10.0.0.31
+
+; === GOIP-1 GSM Gateway ===
+
+[goip]
+type=endpoint
+context=from-goip
+disallow=all
+allow=alaw
+allow=ulaw
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+auth=goip
+aors=goip
+
+[goip]
+type=auth
+auth_type=userpass
+username=goip
+password=${GOIP_SIP_PASSWORD}
+
+[goip]
+type=aor
+max_contacts=1
+qualify_frequency=30
+
+; Identify GOIP by IP address (INVITE From header uses CallerID, not 'goip')
+[goip]
+type=identify
+endpoint=goip
+match=10.0.0.44

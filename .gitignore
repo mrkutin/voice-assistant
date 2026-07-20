@@ -1,0 +1,4 @@
+.env
+asterisk/sounds-en-gsm.tar.gz
+__pycache__/
+*.pyc
